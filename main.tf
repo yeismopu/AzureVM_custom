@@ -77,22 +77,31 @@ resource "azurerm_network_interface_security_group_association" "nic_nsg" {
   network_security_group_id = azurerm_network_security_group.nsg.id
 }
 
-# 6. Máquina Virtual (Linux en este ejemplo) con Disco controlado
+# 6. Máquina Virtual con políticas custom de Seguridad, Identidad y Respaldo
 resource "azurerm_linux_virtual_machine" "vm" {
   name                = var.vm_name
   location            = var.location
   resource_group_name = data.azurerm_resource_group.rg.name
   size                = var.vm_size
-  admin_username      = "azureuser"
+  
+  # Autenticación basada en contraseña (adminazure)
+  admin_username                  = var.admin_username
+  admin_password                  = var.admin_password
+  disable_password_authentication = false
 
   network_interface_ids = [
     azurerm_network_interface.nic.id
   ]
 
-  # Aquí controlas el nombre exacto del disco de OS
+  # [No redundancy required] & [Security Type: Standard] 
+  # Al no declarar 'zone' ni esquemas de Trusted Launch, se despliega bajo el tier Standard por defecto
+  secure_boot_enabled = false
+  vtpm_enabled        = false
+
+  # Control explícito sobre el nombre del disco de OS
   storage_os_disk {
-    name              = var.os_disk_name
-    caching           = "ReadWrite"
+    name                 = var.os_disk_name
+    caching              = "ReadWrite"
     storage_account_type = "Standard_LRS"
   }
 
@@ -103,8 +112,47 @@ resource "azurerm_linux_virtual_machine" "vm" {
     version   = "latest"
   }
 
-  admin_ssh_key {
-    username   = "azureuser"
-    public_key = file("~/.ssh/id_rsa.pub") # Asegúrate de tener tu llave aquí o cambiar el método
+  # Identidad administrada asignada por el sistema (System Assigned Managed Identity)
+  identity {
+    type = "SystemAssigned"
   }
+
+  # Boot diagnostics con cuenta de almacenamiento administrada por Azure (Recomendado)
+  boot_diagnostics {
+    storage_account_uri = null
+  }
+}
+
+# 7. Infraestructura de Backup (Bóveda y política diaria)
+resource "azurerm_recovery_services_vault" "vault" {
+  name                = "rsv-${var.vm_name}"
+  location            = var.location
+  resource_group_name = data.azurerm_resource_group.rg.name
+  sku                 = "Standard"
+  soft_delete_enabled = true
+}
+
+resource "azurerm_backup_policy_vm" "policy" {
+  name                = "policy-${var.vm_name}"
+  resource_group_name = data.azurerm_resource_group.rg.name
+  recovery_vault_name = azurerm_recovery_services_vault.vault.name
+
+  timezone = "UTC"
+
+  backup {
+    frequency = "Daily"
+    time      = "23:00"
+  }
+
+  retention_daily {
+    count = 7 # Retiene tus respaldos durante 7 días consecutivos
+  }
+}
+
+# Vinculación de la VM con el servicio de Backup
+resource "azurerm_backup_protected_vm" "backup_association" {
+  resource_group_name = data.azurerm_resource_group.rg.name
+  recovery_vault_name = azurerm_recovery_services_vault.vault.name
+  source_vm_id        = azurerm_linux_virtual_machine.vm.id
+  backup_policy_id    = azurerm_backup_policy_vm.policy.id
 }

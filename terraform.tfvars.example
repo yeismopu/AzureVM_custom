@@ -16,3 +16,6 @@ os_disk_name   = "DISK-OS-VM-APP-PROD-01"
 os_publisher = "Canonical"
 os_offer     = "0001-com-ubuntu-server-jammy"
 os_sku       = "22_04-lts"
+
+admin_username = "adminazure"
+admin_password = "Colombia2026*"

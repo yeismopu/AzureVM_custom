@@ -72,3 +72,15 @@ variable "os_sku" {
   description = "SKU de la imagen del SO"
   type        = string
 }
+
+variable "admin_username" {
+  description = "Nombre del usuario administrador de la VM"
+  type        = string
+  default     = "adminazure"
+}
+
+variable "admin_password" {
+  description = "Contraseña del usuario administrador de la VM"
+  type        = string
+  sensitive   = true # Esto evita que la contraseña se muestre en texto plano en la consola
+}
