@@ -1,24 +1,22 @@
-subscription_id     = "tu-sub-id-xxxx-xxxx-xxxx"
-resource_group_name = "RG-PROD-NETWORKING"
-location            = "eastus2"
-
-vnet_name           = "VNET-PROD-01"
-subnet_name         = "SUB-FRONT-01"
-
-# --- Tu estándar de nombres aquí ---
-vm_name        = "VM-APP-PROD-01"
-nic_name       = "NIC-VM-APP-PROD-01"
-public_ip_name = "PIP-VM-APP-PROD-01"
-nsg_name       = "NSG-VM-APP-PROD-01"
-os_disk_name   = "DISK-OS-VM-APP-PROD-01"
-
-# --- Definición del Sabor (Ejemplo: Ubuntu 22.04) ---
+# terraform.tfvars.example
+subscription_id     = "b7e57324-b087-4ef1-92cc-be93d1ab4968"
+resource_group_name = "pruebavmcustom"
+location            = "East US"
+vnet_name           = "pruebavnet"
+subnet_name         = "pruebasubnet"
+vm_name        = "prueba-borrar"
+nic_name       = "nic-prueba-borrar"
+public_ip_name = "pip-prueba-borrar"
+nsg_name       = "pruebansg"
+os_disk_name   = "os-prueba_borrar"
 os_publisher = "Canonical"
 os_offer     = "0001-com-ubuntu-server-jammy"
 os_sku       = "22_04-lts"
-
 admin_username = "adminazure"
 admin_password = "Colombia2026*"
-
 recovery_vault_name = "pruebabackup"
 backup_policy_name  = "DefaultPolicy"
+vm_size = "Standard_D2s_v3"
+vnet_resource_group_name = "Prueba"
+nsg_resource_group_name = "Prueba"
+vault_resource_group_name = "backups"

@@ -94,3 +94,18 @@ variable "backup_policy_name" {
   description = "Nombre estandarizado para la política de Backup"
   type        = string
 }
+
+variable "nsg_resource_group_name" {
+  type        = string
+  description = "Nombre del RG donde está el NSG existente"
+}
+
+variable "vnet_resource_group_name" {
+  type        = string
+  description = "Nombre del RG donde está la VNet existente"
+}
+
+variable "vault_resource_group_name" {
+  type        = string
+  description = "Nombre del RG donde está el Recovery Services Vault existente"
+}

@@ -12,24 +12,24 @@ provider "azurerm" {
   subscription_id = var.subscription_id
 }
 
-# 1. Referencia al Grupo de Recursos existente
+# 1. Referencia al Grupo de Recursos principal (Donde se creará la VM y la IP Pública)
 data "azurerm_resource_group" "rg" {
   name = var.resource_group_name
 }
 
-# 2. Referencia a la Red y Subnet existentes
+# 2. Referencia a la Red y Subnet existentes (En su propio RG externo)
 data "azurerm_virtual_network" "vnet" {
   name                = var.vnet_name
-  resource_group_name = data.azurerm_resource_group.rg.name
+  resource_group_name = var.vnet_resource_group_name
 }
 
 data "azurerm_subnet" "subnet" {
   name                 = var.subnet_name
   virtual_network_name = data.azurerm_virtual_network.vnet.name
-  resource_group_name  = data.azurerm_resource_group.rg.name
+  resource_group_name  = var.vnet_resource_group_name
 }
 
-# 3. IP Pública con tu estándar de nombre
+# 3. IP Pública (Se creará en el RG principal de la VM)
 resource "azurerm_public_ip" "pip" {
   name                = var.public_ip_name
   location            = var.location
@@ -38,26 +38,13 @@ resource "azurerm_public_ip" "pip" {
   sku                 = "Standard"
 }
 
-# 4. NSG con tu estándar de nombre
-resource "azurerm_network_security_group" "nsg" {
+# 4. Referencia al NSG existente (En su propio RG externo)
+data "azurerm_network_security_group" "nsg" {
   name                = var.nsg_name
-  location            = var.location
-  resource_group_name = data.azurerm_resource_group.rg.name
-
-  security_rule {
-    name                       = "Allow-SSH"
-    priority                   = 1001
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "22"
-    source_address_prefix      = "*"
-    destination_address_prefix = "*"
-  }
+  resource_group_name = var.nsg_resource_group_name
 }
 
-# 5. NIC con tu estándar de nombre
+# 5. NIC (Se creará en el RG principal de la VM)
 resource "azurerm_network_interface" "nic" {
   name                = var.nic_name
   location            = var.location
@@ -74,17 +61,17 @@ resource "azurerm_network_interface" "nic" {
 # Asociación del NSG a la NIC
 resource "azurerm_network_interface_security_group_association" "nic_nsg" {
   network_interface_id      = azurerm_network_interface.nic.id
-  network_security_group_id = azurerm_network_security_group.nsg.id
+  network_security_group_id = data.azurerm_network_security_group.nsg.id
 }
 
-# 6. Máquina Virtual con políticas custom de Seguridad, Identidad y Respaldo
+# 6. Máquina Virtual (Se creará en el RG principal de la VM)
 resource "azurerm_linux_virtual_machine" "vm" {
   name                = var.vm_name
   location            = var.location
   resource_group_name = data.azurerm_resource_group.rg.name
   size                = var.vm_size
   
-  # Autenticación basada en contraseña (adminazure)
+  # Autenticación basada en contraseña
   admin_username                  = var.admin_username
   admin_password                  = var.admin_password
   disable_password_authentication = false
@@ -93,12 +80,9 @@ resource "azurerm_linux_virtual_machine" "vm" {
     azurerm_network_interface.nic.id
   ]
 
-  # [No redundancy required] & [Security Type: Standard] 
-  # Al no declarar 'zone' ni esquemas de Trusted Launch, se despliega bajo el tier Standard por defecto
   secure_boot_enabled = false
   vtpm_enabled        = false
 
-  # Control explícito sobre el nombre del disco de OS
   os_disk {
     name                 = var.os_disk_name
     caching              = "ReadWrite"
@@ -112,46 +96,32 @@ resource "azurerm_linux_virtual_machine" "vm" {
     version   = "latest"
   }
 
-  # Identidad administrada asignada por el sistema (System Assigned Managed Identity)
   identity {
     type = "SystemAssigned"
   }
 
-  # Boot diagnostics con cuenta de almacenamiento administrada por Azure (Recomendado)
   boot_diagnostics {
     storage_account_uri = null
   }
 }
 
-# 7. Infraestructura de Backup (Bóveda y política diaria)
-resource "azurerm_recovery_services_vault" "vault" {
+# 7. Infraestructura de Backup existente (En su propio RG externo)
+data "azurerm_recovery_services_vault" "vault" {
   name                = var.recovery_vault_name
-  location            = var.location
-  resource_group_name = data.azurerm_resource_group.rg.name
-  sku                 = "Standard"
-  soft_delete_enabled = true
+  resource_group_name = var.vault_resource_group_name
 }
 
-resource "azurerm_backup_policy_vm" "policy" {
+# Referencia a la Política de Backup existente dentro de ese Vault externo
+data "azurerm_backup_policy_vm" "policy" {
   name                = var.backup_policy_name
-  resource_group_name = data.azurerm_resource_group.rg.name
-  recovery_vault_name = azurerm_recovery_services_vault.vault.name
-
-  timezone = "UTC"
-
-  backup {
-    frequency = "Daily"
-    time      = "23:00"
-  }
-
-  retention_daily {
-    count = 7
-  }
+  resource_group_name = var.vault_resource_group_name
+  recovery_vault_name = data.azurerm_recovery_services_vault.vault.name
 }
 
+# Asignación del Backup (Se gestiona apuntando al RG del Vault)
 resource "azurerm_backup_protected_vm" "protected_vm" {
-  resource_group_name = data.azurerm_resource_group.rg.name
-  recovery_vault_name = azurerm_recovery_services_vault.vault.name
+  resource_group_name = var.vault_resource_group_name
+  recovery_vault_name = data.azurerm_recovery_services_vault.vault.name
   source_vm_id        = azurerm_linux_virtual_machine.vm.id
-  backup_policy_id    = azurerm_backup_policy_vm.policy.id
+  backup_policy_id    = data.azurerm_backup_policy_vm.policy.id
 }
