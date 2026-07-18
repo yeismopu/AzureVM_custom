@@ -19,3 +19,6 @@ os_sku       = "22_04-lts"
 
 admin_username = "adminazure"
 admin_password = "Colombia2026*"
+
+recovery_vault_name = "pruebabackup"
+backup_policy_name  = "DefaultPolicy"

@@ -99,7 +99,7 @@ resource "azurerm_linux_virtual_machine" "vm" {
   vtpm_enabled        = false
 
   # Control explícito sobre el nombre del disco de OS
-  storage_os_disk {
+  os_disk {
     name                 = var.os_disk_name
     caching              = "ReadWrite"
     storage_account_type = "Standard_LRS"
@@ -125,7 +125,7 @@ resource "azurerm_linux_virtual_machine" "vm" {
 
 # 7. Infraestructura de Backup (Bóveda y política diaria)
 resource "azurerm_recovery_services_vault" "vault" {
-  name                = "rsv-${var.vm_name}"
+  name                = var.recovery_vault_name
   location            = var.location
   resource_group_name = data.azurerm_resource_group.rg.name
   sku                 = "Standard"
@@ -133,7 +133,7 @@ resource "azurerm_recovery_services_vault" "vault" {
 }
 
 resource "azurerm_backup_policy_vm" "policy" {
-  name                = "policy-${var.vm_name}"
+  name                = var.backup_policy_name
   resource_group_name = data.azurerm_resource_group.rg.name
   recovery_vault_name = azurerm_recovery_services_vault.vault.name
 
@@ -145,12 +145,11 @@ resource "azurerm_backup_policy_vm" "policy" {
   }
 
   retention_daily {
-    count = 7 # Retiene tus respaldos durante 7 días consecutivos
+    count = 7
   }
 }
 
-# Vinculación de la VM con el servicio de Backup
-resource "azurerm_backup_protected_vm" "backup_association" {
+resource "azurerm_backup_protected_vm" "protected_vm" {
   resource_group_name = data.azurerm_resource_group.rg.name
   recovery_vault_name = azurerm_recovery_services_vault.vault.name
   source_vm_id        = azurerm_linux_virtual_machine.vm.id

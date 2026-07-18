@@ -84,3 +84,13 @@ variable "admin_password" {
   type        = string
   sensitive   = true # Esto evita que la contraseña se muestre en texto plano en la consola
 }
+
+variable "recovery_vault_name" {
+  description = "Nombre estandarizado para el Recovery Services Vault"
+  type        = string
+}
+
+variable "backup_policy_name" {
+  description = "Nombre estandarizado para la política de Backup"
+  type        = string
+}
