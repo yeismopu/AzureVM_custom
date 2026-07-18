@@ -1,0 +1,16 @@
+# Archivos de estado de Terraform (Contienen datos sensibles)
+*.tfstate
+*.tfstate.*
+
+# Directorio de trabajo de Terraform (Plugins y proveedores)
+.terraform/
+.terraform.lock.hcl
+
+# Archivos de variables con datos reales/credenciales
+*.tfvars
+*.tfvars.json
+
+# Llaves privadas o públicas que guardes localmente
+*.pem
+*.key
+*.pub

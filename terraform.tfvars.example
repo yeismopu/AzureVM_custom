@@ -1,0 +1,18 @@
+subscription_id     = "tu-sub-id-xxxx-xxxx-xxxx"
+resource_group_name = "RG-PROD-NETWORKING"
+location            = "eastus2"
+
+vnet_name           = "VNET-PROD-01"
+subnet_name         = "SUB-FRONT-01"
+
+# --- Tu estándar de nombres aquí ---
+vm_name        = "VM-APP-PROD-01"
+nic_name       = "NIC-VM-APP-PROD-01"
+public_ip_name = "PIP-VM-APP-PROD-01"
+nsg_name       = "NSG-VM-APP-PROD-01"
+os_disk_name   = "DISK-OS-VM-APP-PROD-01"
+
+# --- Definición del Sabor (Ejemplo: Ubuntu 22.04) ---
+os_publisher = "Canonical"
+os_offer     = "0001-com-ubuntu-server-jammy"
+os_sku       = "22_04-lts"

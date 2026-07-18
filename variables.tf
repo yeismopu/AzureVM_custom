@@ -1,0 +1,74 @@
+# --- Variables de Entorno y Conexión ---
+variable "subscription_id" {
+  description = "ID de la suscripción de Azure"
+  type        = string
+}
+
+variable "resource_group_name" {
+  description = "Nombre del grupo de recursos existente"
+  type        = string
+}
+
+variable "location" {
+  description = "Región de Azure donde se desplegarán los recursos"
+  type        = string
+  default     = "East US"
+}
+
+# --- Variables de Red Existente ---
+variable "vnet_name" {
+  description = "Nombre de la VNet existente"
+  type        = string
+}
+
+variable "subnet_name" {
+  description = "Nombre de la Subnet existente"
+  type        = string
+}
+
+# --- Estándar de Nombres para tus Recursos ---
+variable "vm_name" {
+  description = "Nombre de la Máquina Virtual"
+  type        = string
+}
+
+variable "nic_name" {
+  description = "Nombre de la Tarjeta de Red (NIC)"
+  type        = string
+}
+
+variable "public_ip_name" {
+  description = "Nombre de la IP Pública"
+  type        = string
+}
+
+variable "nsg_name" {
+  description = "Nombre del Network Security Group (NSG)"
+  type        = string
+}
+
+variable "os_disk_name" {
+  description = "Nombre del Disco de Sistema Operativo"
+  type        = string
+}
+
+variable "vm_size" {
+  description = "Tamaño de la VM"
+  type        = string
+  default     = "Standard_B2s"
+}
+
+variable "os_publisher" {
+  description = "Publisher de la imagen del SO"
+  type        = string
+}
+
+variable "os_offer" {
+  description = "Oferta de la imagen del SO"
+  type        = string
+}
+
+variable "os_sku" {
+  description = "SKU de la imagen del SO"
+  type        = string
+}
